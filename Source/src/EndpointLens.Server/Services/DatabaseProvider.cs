@@ -11,17 +11,46 @@ namespace EndpointLens.Server.Services;
 /// </summary>
 public static class DatabaseProvider
 {
-    public static bool IsPostgres(string connectionString) =>
-        connectionString.StartsWith("postgres://", StringComparison.OrdinalIgnoreCase) ||
-        connectionString.StartsWith("postgresql://", StringComparison.OrdinalIgnoreCase) ||
-        connectionString.Contains("Host=", StringComparison.OrdinalIgnoreCase);
+    public static bool IsPostgres(string connectionString)
+    {
+        connectionString = Clean(connectionString);
+        return connectionString.StartsWith("postgres://", StringComparison.OrdinalIgnoreCase) ||
+            connectionString.StartsWith("postgresql://", StringComparison.OrdinalIgnoreCase) ||
+            connectionString.Contains("Host=", StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>
+    /// Removes what often comes along when the value is copied from Neon:
+    /// spaces, quotes, a "DATABASE_URL=" prefix or a "psql" command.
+    /// </summary>
+    public static string Clean(string connectionString)
+    {
+        var value = connectionString.Trim();
+        if (value.StartsWith("psql ", StringComparison.OrdinalIgnoreCase)) value = value[5..].Trim();
+        var postgres = value.IndexOf("postgres", StringComparison.OrdinalIgnoreCase);
+        if (postgres > 0 && value.IndexOf("://", postgres, StringComparison.Ordinal) > postgres)
+            value = value[postgres..];
+        return value.Trim().Trim('\'', '"').Trim();
+    }
 
     public static void Configure(DbContextOptionsBuilder options, string connectionString)
     {
+        connectionString = Clean(connectionString);
         if (IsPostgres(connectionString))
+        {
             options.UseNpgsql(ToNpgsql(connectionString));
-        else
+            return;
+        }
+        try
+        {
             options.UseSqlite(new SqliteConnectionStringBuilder(connectionString) { ForeignKeys = true }.ToString());
+        }
+        catch (ArgumentException ex)
+        {
+            throw new InvalidOperationException(
+                "ConnectionStrings__Default is not valid. For Neon it must start with postgresql:// " +
+                "(copy only the address, without DATABASE_URL= or quotes).", ex);
+        }
     }
 
     /// <summary>Converts the postgresql://user:password@host/db?sslmode=require form that Neon shows.</summary>

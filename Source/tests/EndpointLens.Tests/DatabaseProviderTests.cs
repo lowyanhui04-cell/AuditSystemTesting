@@ -12,6 +12,9 @@ public sealed class DatabaseProviderTests
     [InlineData("postgres://u:p@localhost/db", true)]
     [InlineData("Host=localhost;Database=db", true)]
     [InlineData("Data Source=endpointlens.db", false)]
+    [InlineData("DATABASE_URL='postgresql://u:p@ep-x.neon.tech/neondb?sslmode=require'", true)]
+    [InlineData("psql 'postgresql://u:p@ep-x.neon.tech/neondb?sslmode=require'", true)]
+    [InlineData("  \"postgresql://u:p@ep-x.neon.tech/neondb\"  ", true)]
     public void DetectsEngine(string connectionString, bool postgres) =>
         Assert.Equal(postgres, DatabaseProvider.IsPostgres(connectionString));
 
@@ -27,6 +30,20 @@ public sealed class DatabaseProviderTests
         Assert.Equal("neondb_owner", result.Username);
         Assert.Equal("p@ss:word", result.Password);
         Assert.Equal(SslMode.Require, result.SslMode);
+    }
+
+    [Fact]
+    public void CleansCopiedNeonValue() =>
+        Assert.Equal(
+            "postgresql://u:p@ep-x.neon.tech/neondb?sslmode=require",
+            DatabaseProvider.Clean("DATABASE_URL='postgresql://u:p@ep-x.neon.tech/neondb?sslmode=require'\n"));
+
+    [Fact]
+    public void ExplainsInvalidValue()
+    {
+        var error = Assert.Throws<InvalidOperationException>(() =>
+            DatabaseProvider.Configure(new DbContextOptionsBuilder<AppDbContext>(), "not a connection string"));
+        Assert.Contains("postgresql://", error.Message);
     }
 
     [Fact]
