@@ -14,3 +14,15 @@
 Set Company:CentralAddress in the included appsettings.json to the reachable HTTPS address of your central server. Share the same EXE and the same appsettings.json with all authorized auditors. Neither file includes an upload password. The Admin uses the operator account set on the central server. See Source/README.md for the central network certificate and launch configuration.
 
 After an Admin session is connected, pending audits are retained locally if the network goes down. They resume uploading when the connection recovers or after the next successful Admin sign-in. An initial Admin sign-in requires the server to be reachable.
+
+## Protect the audit pendrive
+
+The pendrive should hold only **EndpointLens.exe** and **appsettings.json**. Keep the two scripts below on your own computer, not on the pendrive.
+
+1. Copy the two files onto the pendrive. Note its drive letter in File Explorer (for example `E`).
+2. Open PowerShell **as administrator** in this folder and run `.\Lock-Pendrive.ps1 -DriveLetter E`.
+   The script refuses to lock if anything else is on the pendrive, and lists the extra files. Delete them without opening them.
+   It prints SHA-256 fingerprints of both files. Save them so you can confirm later that nobody replaced them.
+3. To update the files, run `.\Unlock-Pendrive.ps1 -DriveLetter E`, copy the new files, then lock again.
+
+For the strongest protection, format the pendrive as NTFS before step 1. The permissions are then stored on the pendrive and apply on every PC. A pendrive with a physical write-protect switch is stronger still.
