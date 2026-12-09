@@ -1,0 +1,17 @@
+# Build output (recreated by every build)
+bin/
+obj/
+publish/
+artifacts/
+
+# Local databases: contain audit data and password hashes
+*.db
+*.db-shm
+*.db-wal
+
+# Editor / OS files
+.vs/
+*.user
+*.suo
+.DS_Store
+Thumbs.db

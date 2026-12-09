@@ -48,11 +48,13 @@ if (local.Enabled)
 }
 
 // Database
+// Central: set ConnectionStrings__Default to a PostgreSQL address (e.g. Neon) to keep data on Render.
+var connectionString = local.Enabled
+    ? LocalDashboard.ConnectionString()
+    : builder.Configuration.GetConnectionString("Default") ?? "Data Source=endpointlens.db";
+var usePostgres = !local.Enabled && DatabaseProvider.IsPostgres(connectionString);
 builder.Services.AddDbContext<AppDbContext>(options =>
-    options.UseSqlite(new SqliteConnectionStringBuilder(local.Enabled
-        ? LocalDashboard.ConnectionString()
-        : builder.Configuration.GetConnectionString("Default") ?? "Data Source=endpointlens.db")
-        { ForeignKeys = true }.ToString()));
+    DatabaseProvider.Configure(options, connectionString));
 
 // Application services
 builder.Services.AddSingleton(TimeProvider.System);
@@ -108,14 +110,35 @@ using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
     db.Database.EnsureCreated();
-    if (!local.Enabled)
+    if (!local.Enabled && !usePostgres)
     {
+        // Older SQLite databases already exist, so EnsureCreated does not add this table.
         db.Database.ExecuteSqlRaw("""
             CREATE TABLE IF NOT EXISTS EndpointDevices (
                 DeviceKey TEXT PRIMARY KEY NOT NULL,
                 EndpointId INTEGER NOT NULL UNIQUE REFERENCES Endpoints(Id) ON DELETE CASCADE
             );
             """);
+    }
+    if (!local.Enabled)
+    {
+        // Render's free disk is wiped on every restart. Recreate the administrator from the
+        // AuditOperator settings so the website never asks to sign up again.
+        var config = app.Configuration;
+        var adminPassword = config["AuditOperator:Password"];
+        if (adminPassword is { Length: >= 12 and <= 128 } && !db.AdminUsers.Any())
+        {
+            var admin = new AdminUser
+            {
+                UserName = config["AuditOperator:UserName"] ?? "audit-admin",
+                CreatedAtUtc = DateTimeOffset.UtcNow
+            };
+            admin.PasswordHash = scope.ServiceProvider
+                .GetRequiredService<IPasswordHasher<AdminUser>>()
+                .HashPassword(admin, adminPassword);
+            db.AdminUsers.Add(admin);
+            db.SaveChanges();
+        }
     }
     if (local.Enabled)
     {
