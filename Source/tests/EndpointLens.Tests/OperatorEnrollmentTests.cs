@@ -24,7 +24,7 @@ public class OperatorEnrollmentTests : IClassFixture<ServerFactory>
             AllowAutoRedirect = false
         });
         const string path = "/api/v1/enroll";
-        var login = new OperatorLogin("audit-admin", password, new string('A', 64), "DESK-ONE");
+        var login = new OperatorLogin("auditor", password, new string('A', 64), "DESK-ONE");
         using var unauthorized = await client.PostAsJsonAsync(path, login with { Password = "wrong" });
         Assert.Equal(HttpStatusCode.Unauthorized, unauthorized.StatusCode);
         using var first = await client.PostAsJsonAsync(path, login);

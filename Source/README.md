@@ -55,7 +55,7 @@ if ($LASTEXITCODE -ne 0) { throw 'HTTPS certificate export failed.' }
 $env:Kestrel__Certificates__Default__Path = $cert
 $env:Kestrel__Certificates__Default__Password = $certPassword
 $env:ASPNETCORE_URLS = 'https://localhost:5443'
-$env:AuditOperator__UserName = 'audit-admin'
+$env:AuditOperator__UserName = 'auditor'
 $secret = Read-Host 'Audit operator password (12 or more characters)' -AsSecureString
 $env:AuditOperator__Password = [System.Net.NetworkCredential]::new('', $secret).Password
 $exe = (Resolve-Path '.\EndpointLens.exe').Path
@@ -106,3 +106,17 @@ The FYP delivers a self-contained portable EXE for on-demand USB audits. MSIX is
 - `tests/EndpointLens.Tests` — synthetic rule, validation, API and dashboard cases
 - `docs/COMPARISON.md` — review of the four source versions and merge decisions
 - `docs/RULES.md` — baseline and evidence caveats
+
+## Hosting on Render (free plan)
+
+Render's free disk is wiped on every restart, so keep the data in a free Neon PostgreSQL database and let the site create its sign-in account from settings. Set these in Render → Environment:
+
+| Key | Value |
+|---|---|
+| `ConnectionStrings__Default` | Neon address, starting with `postgresql://` |
+| `DashboardAdmin__UserName` | `superadmin` (signs in to the central website) |
+| `DashboardAdmin__Password` | 12–128 characters |
+| `AuditOperator__UserName` | `auditor` (used by EndpointLens.exe to register computers; cannot sign in to the website) |
+| `AuditOperator__Password` | 12–128 characters, different from the superadmin password |
+
+The site checks the DashboardAdmin settings on every start: it creates the account if missing, updates the password if it changed, and removes any other website account.

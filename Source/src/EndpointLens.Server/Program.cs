@@ -122,23 +122,9 @@ using (var scope = app.Services.CreateScope())
     }
     if (!local.Enabled)
     {
-        // Render's free disk is wiped on every restart. Recreate the administrator from the
-        // AuditOperator settings so the website never asks to sign up again.
-        var config = app.Configuration;
-        var adminPassword = config["AuditOperator:Password"];
-        if (adminPassword is { Length: >= 12 and <= 128 } && !db.AdminUsers.Any())
-        {
-            var admin = new AdminUser
-            {
-                UserName = config["AuditOperator:UserName"] ?? "audit-admin",
-                CreatedAtUtc = DateTimeOffset.UtcNow
-            };
-            admin.PasswordHash = scope.ServiceProvider
-                .GetRequiredService<IPasswordHasher<AdminUser>>()
-                .HashPassword(admin, adminPassword);
-            db.AdminUsers.Add(admin);
-            db.SaveChanges();
-        }
+        // Dashboard sign-in account (superadmin) from the DashboardAdmin settings.
+        DashboardAdmin.Apply(db, app.Configuration,
+            scope.ServiceProvider.GetRequiredService<IPasswordHasher<AdminUser>>(), DateTimeOffset.UtcNow);
     }
     if (local.Enabled)
     {

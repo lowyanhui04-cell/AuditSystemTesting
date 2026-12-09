@@ -13,7 +13,7 @@ public sealed class OperatorEnrollment(IConfiguration config)
 {
     private readonly AdminUser _operator = new()
     {
-        UserName = config["AuditOperator:UserName"] ?? "audit-admin"
+        UserName = config["AuditOperator:UserName"] ?? "auditor"
     };
     private readonly PasswordHasher<AdminUser> _hasher = new();
     private readonly string? _password = config["AuditOperator:Password"];

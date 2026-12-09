@@ -6,10 +6,10 @@ $certPassword = [guid]::NewGuid().ToString('N')
 dotnet dev-certs https --export-path $certPath --password $certPassword --trust
 if ($LASTEXITCODE -ne 0) { throw 'HTTPS certificate export failed.' }
 
-$adminPassword = Read-Host 'Set the audit-admin password for this server session (12 or more characters)' -AsSecureString
+$adminPassword = Read-Host 'Set the auditor password for this server session (12 or more characters)' -AsSecureString
 if ($adminPassword.Length -lt 12 -or $adminPassword.Length -gt 128) { throw 'Use 12 to 128 characters.' }
 
-$env:AuditOperator__UserName = 'audit-admin'
+$env:AuditOperator__UserName = 'auditor'
 $env:AuditOperator__Password = [System.Net.NetworkCredential]::new('', $adminPassword).Password
 $env:Kestrel__Certificates__Default__Path = $certPath
 $env:Kestrel__Certificates__Default__Password = $certPassword
