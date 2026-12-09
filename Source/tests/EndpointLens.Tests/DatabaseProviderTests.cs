@@ -39,6 +39,16 @@ public sealed class DatabaseProviderTests
             DatabaseProvider.Clean("DATABASE_URL='postgresql://u:p@ep-x.neon.tech/neondb?sslmode=require'\n"));
 
     [Fact]
+    public void PicksFirstAddressFromPastedNeonBlock() =>
+        Assert.Equal(
+            "postgresql://u:npg_x@ep-a.neon.tech/neondb?sslmode=require&channel_binding=require",
+            DatabaseProvider.Clean("""
+                # Postgres — your database connection
+                DATABASE_URL="postgresql://u:npg_x@ep-a.neon.tech/neondb?sslmode=require&channel_binding=require"
+                DATABASE_URL_POOLED="postgresql://u:npg_x@ep-a-pooler.neon.tech/neondb?sslmode=require&channel_binding=require"
+                """));
+
+    [Fact]
     public void ExplainsInvalidValue()
     {
         var error = Assert.Throws<InvalidOperationException>(() =>

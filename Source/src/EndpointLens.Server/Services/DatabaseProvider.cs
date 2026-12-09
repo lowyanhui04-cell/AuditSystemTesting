@@ -27,10 +27,15 @@ public static class DatabaseProvider
     {
         var value = connectionString.Trim();
         if (value.StartsWith("psql ", StringComparison.OrdinalIgnoreCase)) value = value[5..].Trim();
-        var postgres = value.IndexOf("postgres", StringComparison.OrdinalIgnoreCase);
-        if (postgres > 0 && value.IndexOf("://", postgres, StringComparison.Ordinal) > postgres)
-            value = value[postgres..];
-        return value.Trim().Trim('\'', '"').Trim();
+        // Take the first postgres:// or postgresql:// address, up to a quote, space or line break.
+        var start = value.IndexOf("postgresql://", StringComparison.OrdinalIgnoreCase);
+        if (start < 0) start = value.IndexOf("postgres://", StringComparison.OrdinalIgnoreCase);
+        if (start >= 0)
+        {
+            var end = value.IndexOfAny(['\'', '"', ' ', '\t', '\r', '\n'], start);
+            return end < 0 ? value[start..] : value[start..end];
+        }
+        return value.Trim('\'', '"').Trim();
     }
 
     public static void Configure(DbContextOptionsBuilder options, string connectionString)
